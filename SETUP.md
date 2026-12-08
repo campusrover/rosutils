@@ -38,6 +38,28 @@ This also, via the chain it sources:
   run `doppler login` once on that machine if you need secrets there
 - sets up `mcfly` for shell-history search
 
+### VMware Ubuntu / other Linux remote (remote role)
+
+A Linux dev box that isn't one of the physical robots — e.g. a VMware Ubuntu
+VM — uses the *remote* role, same as a Mac, but it's real Linux so it does
+need `ROS_DISTRO` and a real `/opt/ros/<distro>/setup.bash`:
+
+```bash
+export ROS_DISTRO=<your ROS 2 distro, e.g. jazzy>
+source ~/rosutils/ros2_remote_bashrc.bash
+```
+
+This also, via the chain it sources:
+- sources `/opt/ros/$ROS_DISTRO/setup.bash`
+- sets `DOME_MODE=remote`
+- pulls in the dome-fleet vars from `ros2_dome_bashrc.bash`
+- sets up `mcfly` for shell-history search (if installed)
+
+`ROSUTILS_PLATFORM` auto-detects to `ubuntu-vm` here (via
+`systemd-detect-virt`) as opposed to `ubuntu` on bare-metal Linux — nothing
+to configure, it's just informational (e.g. useful in prompts/logs to tell
+a VM apart from a real machine).
+
 ### Mac (remote role, native macOS)
 
 Macs in this fleet run macOS directly, not Linux — most of this repo assumes
@@ -65,6 +87,22 @@ aliases that assume a built `ros2_ws`), and anything under `mr` that expects
 actual git repos checked out at `~/ros2_ws/src` (fine — `mr check` just
 prints `SKIP (not found)` for repos that aren't there instead of erroring).
 
+## Per-machine overrides (e.g. a different camera)
+
+`ros2_dome_bashrc.bash` sets fleet-wide defaults (`DOME_CAMERA=oak`, the
+`DOME_PIPER_*`/`DOME_VOICE_CONFIG`/`DOME_VISION_CONFIG`/`DOME_SPIN_SURVEY_MAP`
+paths) using `${VAR:-default}`, not a plain assignment. If a specific
+machine's config actually differs — e.g. a robot with a non-oak camera —
+export the var yourself in that machine's local `~/.bashrc`, **before** the
+`source ~/rosutils/ros2_*_bashrc.bash` line, and it wins over the default:
+
+```bash
+export DOME_CAMERA=realsense
+source ~/rosutils/ros2_robot_bashrc.bash
+```
+
+No auto-detection — this is set by hand per machine, same as `ROS_DISTRO`.
+
 ## 3. Verify
 
 Open a new shell (or `sb` to re-source `~/.bashrc`), then:
@@ -75,6 +113,9 @@ echo $DOME_MODE            # robot | remote
 echo $DOME_CAMERA
 mr check                   # lists git status for every repo in tools/mr/workspaces.sh
 ```
+
+Expected `$ROSUTILS_PLATFORM`/`$DOME_MODE` by setup above: Raspberry Pi →
+`raspi`/`robot`; VMware Ubuntu → `ubuntu-vm`/`remote`; Mac → `macos`/`remote`.
 
 ## Repos under `~/ros2_ws/src`
 
