@@ -15,5 +15,13 @@ export DOME_PIPER_BIN=~/ros2_ws/src/dome_control/bin/piper/piper
 export DOME_SPIN_SURVEY_MAP=$DOME_HOME/spin_survey_map.json
 
 # dm: run one of dome2's make targets from any directory (dome2 F16).
-# `dm help` lists them; `dm viz-view`, `dm backlog`, `dm test PKG=dome_nav`.
+# `dm help` lists them; `dm explore MAP=kitchen`, `dm station`, `dm backlog`.
 dm() { make --no-print-directory -C ~/ros2_ws/src/dome2 "$@"; }
+
+# `dm <Tab>` completes the targets, read from dome2's Makefile.
+_dm_targets() {
+  local targets
+  targets=$(sed -n 's/^\([a-z-]*\):.*## .*/\1/p' ~/ros2_ws/src/dome2/Makefile)
+  COMPREPLY=($(compgen -W "help $targets" -- "${COMP_WORDS[COMP_CWORD]}"))
+}
+case $- in *i*) complete -F _dm_targets dm;; esac
